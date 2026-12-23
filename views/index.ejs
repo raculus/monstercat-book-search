@@ -3,93 +3,106 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <link rel="stylesheet" type="text/css" href="./css/style.css">    
-    <link rel="stylesheet" type="text/css" href="./css/modern-input.css">    
-    <link rel="stylesheet" type="text/css" href="./css/dropdown.css">    
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <link rel="stylesheet" type="text/css" href="./css/style.css?v=<%= assetVersion %>" />
+    <link rel="stylesheet" type="text/css" href="./css/modern-input.css?v=<%= assetVersion %>" />
+    <link rel="stylesheet" type="text/css" href="./css/dropdown.css?v=<%= assetVersion %>" />
     <script src="https://kit.fontawesome.com/b73678c91c.js" crossorigin="anonymous"></script>
     <title>몬스터캣 도서검색</title>
   </head>
   <body>
-    
-    <header class="center">
-      <h1>몬스터캣 도서검색</h1>
-      <!--<a id="manageBtn" href="/manage" target="_blank"><i class="fa-solid fa-wrench fa-2x"></i></a>-->
+    <header class="site-header">
+      <div class="header-inner">
+        <div class="brand">
+          <i class="fa-solid fa-book-open brand-icon" aria-hidden="true"></i>
+          <h1>몬스터캣 도서검색</h1>
+        </div>
+        <!--<a id="manageBtn" href="/manage" target="_blank"><i class="fa-solid fa-wrench fa-2x"></i></a>-->
+      </div>
     </header>
-    <div class="center">
-      <table>
-        <tr>
-          <td width="90%">
-            <div class="search-container">
-              <div class="form__group field">
-                <input type="input" class="form__field" placeholder="Name" id='searchInput' required />
-                <label for="name" class="form__label">도서명 검색</label>
-              </div>
+
+    <main class="container">
+      <section class="toolbar-card" aria-label="도서 검색 및 필터">
+        <div class="search-container">
+          <div class="form__group field">
+            <i class="fa-solid fa-magnifying-glass search-icon" aria-hidden="true"></i>
+            <input
+              type="text"
+              class="form__field"
+              placeholder="도서명 또는 초성을 입력하세요"
+              id="searchInput"
+              autocomplete="off"
+              aria-label="도서명 검색"
+            />
+            <button type="button" id="clearSearchBtn" class="clear-btn hide" aria-label="검색어 지우기">
+              <i class="fa-solid fa-xmark" aria-hidden="true"></i>
+            </button>
+          </div>
+        </div>
+
+        <div class="filter-group">
+          <div class="dropdown">
+            <button type="button" class="dropbtn" id="dropbtn-bookcase" aria-haspopup="true">
+              <span class="dropbtn-label">책장: 전체</span>
+              <i class="fa-solid fa-chevron-down dropbtn-arrow" aria-hidden="true"></i>
+            </button>
+            <div class="dropdown-content" role="menu">
+              <a href="#" class="bookcase-item" data-code="전체">전체</a>
+              <% for(var i = 0; i < bookcaseNums.length; i++){ %>
+              <% const bookcaseNum = bookcaseNums[i] %>
+              <a href="#" class="bookcase-item" data-code="<%= bookcaseNum %>"><%= bookcaseNum %></a>
+              <% } %>
             </div>
-          </td>
-          <!-- <td>
-            <div class="dropdown">
-              <button class="dropbtn" id="dropbtn-genre">장르: 전체</button>
-              <div class="dropdown-content">
-                <a href="#" class="genre-item" data-code="전체">전체</a>
-                <%# for(var i = 0; i < bookList.length-1; i++){ %>
-                <%# const 이름 = bookList[i].w %>
-                <a href="#" class="genre-item" data-code="<%#= 이름 %>"><%#= 이름 %></a>
-                <%# } %>
-              </div>
-            </div>
-          </td> -->
-          <td>
-            <div class="dropdown">
-              <button class="dropbtn" id="dropbtn-bookcase">책장: 전체</button>
-              <div class="dropdown-content">
-                <a href="#" class="bookcase-item" data-code="전체">전체</a>
-                <%
-                for(var i = 0; i < bookcaseNums.length; i++){
-                  const bookcaseNum = bookcaseNums[i]
-                %>
-                <a href="#" class="bookcase-item" data-code="<%= bookcaseNum %>"><%= bookcaseNum %></a>
-                <% } %>
-              </div>
-            </div>
-          </td>
-        </tr>
-        <tr>
-  
-        </tr>
-      </table>
-      <table>
-        <thead>
-          <tr>            
-            <!-- <th>장르</th> -->
-            <th>책장번호</th>
-            <th>칸번호</th>
-            <th>제목</th>
-            <th>권수</th>
-            <!-- <th>가격</th> -->
-            <!-- <th>완결여부</th> -->
-            <!-- <th>칸번호</th> -->
-            <!-- <th>비고1</th> -->
-            <!-- <th>비고2</th> -->
-          </tr>
-        </thead>
-        <tbody id="bookList">
-          <% for(var i = 1; i < bookList.length; i++){ %>
-          <tr>
-            <!-- <td class="genre-name"><#%= genre %></td> -->
-            <td class="bookcase-num text-center"><%= bookList[i].bookcaseNum %></td>
-            <td><%= isNaN(parseInt(bookList[i].columnNum, 10)) ? '' : parseInt(bookList[i].columnNum, 10) %></td>
-            <td><%= bookList[i].title %></td>
-            <td class="text-center"><%= bookList[i].volume %> <%= bookList[i].isComplete %></td>
-            <!-- <td><%# = bookList[i].가격 %></td> -->
-            <!-- <td><%# = bookList[i].완결여부 %></td> -->
-            <!-- <td><%# = bookList[i].칸번호 %></td> -->
-            <!-- <td><%# = bookList[i].비고1 %></td> -->
-            <!-- <td><%# = bookList[i].비고2 %></td> -->
-          </tr>
-          <% } %>
-        </tbody>
-      </table>
-    </div>
-    <script src="./script/script.js"></script>
+          </div>
+        </div>
+      </section>
+
+      <section class="table-card" aria-label="도서 목록">
+        <div class="table-meta">
+          <span class="result-count">검색 결과 <strong id="resultCount"><%= bookList.length %></strong>건</span>
+        </div>
+
+        <div class="table-wrap">
+          <table class="book-table">
+            <thead>
+              <tr>
+                <th class="col-bookcase">책장번호</th>
+                <th class="col-column">칸번호</th>
+                <th class="col-title">제목</th>
+                <th class="col-volume">권수</th>
+              </tr>
+            </thead>
+            <tbody id="bookList">
+              <% for(var i = 0; i < bookList.length; i++){ %>
+              <tr>
+                <td class="bookcase-num text-center">
+                  <span class="badge-bookcase"><%= bookList[i].bookcaseNum %></span>
+                </td>
+                <td class="book-column text-center"><%= bookList[i].columnNum %></td>
+                <td class="book-title"><%= bookList[i].title %></td>
+                <td class="book-volume text-center"><%= bookList[i].volume %> <%= bookList[i].isComplete %></td>
+              </tr>
+              <% } %>
+            </tbody>
+          </table>
+          <div id="emptyState" class="empty-state hide">
+            <i class="fa-regular fa-face-frown empty-icon" aria-hidden="true"></i>
+            <p>일치하는 도서가 없습니다.</p>
+            <span>검색어나 필터 조건을 다시 확인해 주세요.</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="site-footer">
+      <p>몬스터캣 도서검색</p>
+    </footer>
+
+    <script src="./script/script.js?v=<%= assetVersion %>"></script>
   </body>
 </html>

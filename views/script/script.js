@@ -1,57 +1,79 @@
-const trList = document.querySelectorAll("tbody#bookList tr");
-let previousClickedRow = null;
+async function checkUpdates() {
+  try {
+    const response = await fetch("/check-updates");
+    const data = await response.json();
 
-const CHO = ["ㄱ","ㄲ","ㄴ","ㄷ","ㄸ","ㄹ","ㅁ","ㅂ","ㅃ","ㅅ",
-  "ㅆ","ㅇ","ㅈ","ㅉ","ㅊ","ㅋ","ㅌ","ㅍ","ㅎ"];
+    if (data.isUpdated) {
+      console.log("Data updated. Reloading page...");
+      location.reload(); // 페이지 새로고침
+    }
+  } catch (error) {
+    console.error("Error checking updates:", error);
+  }
+}
+
+// 60초마다 확인
+setInterval(checkUpdates, 60000);
+
+let selectedBookcase = "전체";
+
+const CHO = [
+  "ㄱ", "ㄲ", "ㄴ", "ㄷ", "ㄸ", "ㄹ", "ㅁ", "ㅂ", "ㅃ", "ㅅ",
+  "ㅆ", "ㅇ", "ㅈ", "ㅉ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ",
+];
 
 function getChosung(str) {
-let result = '';
-for (let i = 0; i < str.length; i++) {
-const code = str.charCodeAt(i);
-if (code >= 0xAC00 && code <= 0xD7A3) {
-const uniIndex = code - 0xAC00;
-const choIndex = Math.floor(uniIndex / (21 * 28));
-result += CHO[choIndex];
-} else {
-result += str[i]; // 한글이 아니면 그대로
+  let result = "";
+  for (let i = 0; i < str.length; i++) {
+    const code = str.charCodeAt(i);
+    if (code >= 0xac00 && code <= 0xd7a3) {
+      const uniIndex = code - 0xac00;
+      const choIndex = Math.floor(uniIndex / (21 * 28));
+      result += CHO[choIndex];
+    } else {
+      result += str[i]; // 한글이 아니면 그대로
+    }
+  }
+  return result;
 }
-}
-return result;
-}
-
 
 // 검색 필터링
 function applyFilters() {
   const bookList = document.querySelectorAll("#bookList > tr");
-  const searchKeyword = document.querySelector("#searchInput").value.toLowerCase();
-  // const selectedGenre = document.querySelector("#dropbtn-genre").textContent.split(" ")[1];
-  const selectedBookcase = document.querySelector("#dropbtn-bookcase").textContent.split(" ")[1];
+  const searchInputEl = document.querySelector("#searchInput");
+  const clearBtn = document.querySelector("#clearSearchBtn");
+  const rawKeyword = searchInputEl.value;
+  const searchKeyword = rawKeyword.toLowerCase().replace(/\s+/g, "");
+
+  if (clearBtn) {
+    clearBtn.classList.toggle("hide", rawKeyword.length === 0);
+  }
+
   let filteredBooks = [];
 
   bookList.forEach((book) => {
-    // 필터링 조건을 먼저 검사한다.
-    // const bookGenre = book.querySelector(".genre-name").textContent;
-    const bookcaseNum = book.querySelector(".bookcase-num").textContent;
-
-    // const genreMatch = selectedGenre === "전체" || selectedGenre === bookGenre;
+    const bookcaseNum = book.querySelector(".bookcase-num").textContent.trim();
     const bookcaseMatch = selectedBookcase === "전체" || selectedBookcase === bookcaseNum;
-    const keywordMatch = book.querySelector("td:nth-child(3)").textContent.toLowerCase().includes(searchKeyword);
-    const chosungMatch = getChosung(book.querySelector("td:nth-child(3)").textContent.toLowerCase()).includes(searchKeyword);
 
-    if (bookcaseMatch && keywordMatch || chosungMatch) {
+    const title = book.querySelector("td:nth-child(3)").textContent.toLowerCase().replace(/\s+/g, "");
+    const keywordMatch = title.includes(searchKeyword);
+    const chosungMatch = getChosung(title).includes(searchKeyword);
+
+    if (bookcaseMatch && (keywordMatch || chosungMatch)) {
       filteredBooks.push(book);
     } else {
       book.style.display = "none";
     }
   });
 
-  // 필터가 전체가 아니면서 검색 결과가 없을 경우
-  if (filteredBooks.length === 0) {
-    if (selectedBookcase != "전체") {
-      // 필터 전체로 초기화
-      // document.querySelector("#dropbtn-genre").innerText = "장르: 전체";
-      document.querySelector("#dropbtn-bookcase").innerText = "책장: 전체";
-    }
+  const resultCountEl = document.querySelector("#resultCount");
+  if (resultCountEl) {
+    resultCountEl.textContent = filteredBooks.length;
+  }
+
+  const emptyStateEl = document.querySelector("#emptyState");
+  if (emptyStateEl) {
+    emptyStateEl.classList.toggle("hide", filteredBooks.length > 0);
   }
 
   // 홀수번째 책과 짝수번째 책에 다른 스타일을 적용한다.
@@ -73,22 +95,23 @@ searchInput.addEventListener("input", () => {
   applyFilters();
 });
 
-// 장르 선택
-// const genreItems = document.querySelectorAll(".genre-item");
-// genreItems.forEach((item) => {
-//   item.addEventListener("click", () => {
-//     const clickedCode = item.dataset.code;
-//     document.getElementById("dropbtn-genre").innerText = `장르: ${clickedCode}`;
-//     applyFilters();
-//   });
-// });
+const clearSearchBtn = document.getElementById("clearSearchBtn");
+if (clearSearchBtn) {
+  clearSearchBtn.addEventListener("click", () => {
+    searchInput.value = "";
+    searchInput.focus();
+    applyFilters();
+  });
+}
 
 // 책장 선택
 const bookcaseItems = document.querySelectorAll(".bookcase-item");
 bookcaseItems.forEach((item) => {
-  item.addEventListener("click", () => {
+  item.addEventListener("click", (e) => {
+    e.preventDefault();
     const clickedCode = item.dataset.code;
-    document.getElementById("dropbtn-bookcase").innerText = `책장: ${clickedCode}`;
+    selectedBookcase = clickedCode;
+    document.querySelector("#dropbtn-bookcase .dropbtn-label").textContent = `책장: ${clickedCode}`;
     applyFilters();
   });
 });
