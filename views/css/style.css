@@ -161,11 +161,63 @@ button {
   font-weight: 700;
 }
 
+.table-scroll-container {
+  position: relative;
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+
 .table-wrap {
   width: 100%;
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
+  scrollbar-width: none;
+  -ms-overflow-style: none;
+}
+
+.table-wrap::-webkit-scrollbar {
+  display: none;
+}
+
+.table-scrollbar {
+  position: absolute;
+  right: 4px;
+  bottom: 4px;
+  width: 10px;
+  background: transparent;
+  z-index: 15;
+  touch-action: none;
+  display: flex;
+  justify-content: flex-end;
+}
+
+.table-scrollbar-thumb {
+  width: 6px;
+  min-height: 36px;
+  border-radius: 999px;
+  background-color: rgba(58, 45, 39, 0.24);
+  cursor: pointer;
+  will-change: transform;
+  transition: width 0.15s ease, background-color 0.15s ease;
+}
+
+.table-scroll-container:hover .table-scrollbar-thumb,
+.table-scrollbar.is-scrolling .table-scrollbar-thumb {
+  background-color: rgba(58, 45, 39, 0.42);
+}
+
+.table-scrollbar:hover .table-scrollbar-thumb {
+  width: 8px;
+  background-color: rgba(58, 45, 39, 0.56);
+}
+
+.table-scrollbar.is-dragging .table-scrollbar-thumb {
+  width: 8px;
+  background-color: rgba(58, 45, 39, 0.72);
+  cursor: grabbing;
 }
 
 .book-table {

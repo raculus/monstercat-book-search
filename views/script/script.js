@@ -188,6 +188,135 @@ function applyFilters() {
   });
 
   renderChosungNav(counts);
+  updateTableScrollbar();
+}
+
+const tableWrapEl = document.querySelector(".table-wrap");
+const tableScrollbarEl = document.getElementById("tableScrollbar");
+const tableScrollbarThumbEl = document.getElementById("tableScrollbarThumb");
+let scrollbarRafId = null;
+let scrollingTimerId = null;
+let isDraggingThumb = false;
+let dragStartY = 0;
+let dragStartScrollTop = 0;
+
+function updateTableScrollbar() {
+  if (!tableWrapEl || !tableScrollbarEl || !tableScrollbarThumbEl) return;
+
+  const thead = tableWrapEl.querySelector(".book-table thead");
+  const headerHeight = thead ? thead.offsetHeight : 0;
+  tableScrollbarEl.style.top = `${headerHeight + 4}px`;
+
+  const clientHeight = tableWrapEl.clientHeight;
+  const scrollHeight = tableWrapEl.scrollHeight;
+  const maxScroll = scrollHeight - clientHeight;
+
+  if (maxScroll <= 1) {
+    tableScrollbarEl.classList.add("hide");
+    return;
+  }
+
+  tableScrollbarEl.classList.remove("hide");
+
+  const trackHeight = tableScrollbarEl.clientHeight;
+  if (trackHeight <= 0) return;
+
+  const thumbHeight = Math.min(
+    trackHeight,
+    Math.max(36, Math.round((clientHeight / scrollHeight) * trackHeight))
+  );
+  const maxThumbOffset = Math.max(0, trackHeight - thumbHeight);
+  const scrollRatio = Math.min(1, Math.max(0, tableWrapEl.scrollTop / maxScroll));
+  const thumbOffset = scrollRatio * maxThumbOffset;
+
+  tableScrollbarThumbEl.style.height = `${thumbHeight}px`;
+  tableScrollbarThumbEl.style.transform = `translateY(${thumbOffset}px)`;
+}
+
+if (tableWrapEl && tableScrollbarEl && tableScrollbarThumbEl) {
+  tableWrapEl.addEventListener(
+    "scroll",
+    () => {
+      if (scrollbarRafId === null) {
+        scrollbarRafId = requestAnimationFrame(() => {
+          scrollbarRafId = null;
+          updateTableScrollbar();
+        });
+      }
+
+      tableScrollbarEl.classList.add("is-scrolling");
+      clearTimeout(scrollingTimerId);
+      scrollingTimerId = setTimeout(() => {
+        tableScrollbarEl.classList.remove("is-scrolling");
+      }, 700);
+    },
+    { passive: true }
+  );
+
+  window.addEventListener("resize", updateTableScrollbar);
+
+  tableScrollbarThumbEl.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0) return;
+    e.preventDefault();
+    e.stopPropagation();
+
+    isDraggingThumb = true;
+    dragStartY = e.clientY;
+    dragStartScrollTop = tableWrapEl.scrollTop;
+    tableScrollbarEl.classList.add("is-dragging");
+    document.body.style.userSelect = "none";
+
+    if (tableScrollbarThumbEl.setPointerCapture) {
+      tableScrollbarThumbEl.setPointerCapture(e.pointerId);
+    }
+  });
+
+  tableScrollbarThumbEl.addEventListener("pointermove", (e) => {
+    if (!isDraggingThumb) return;
+
+    const maxScroll = tableWrapEl.scrollHeight - tableWrapEl.clientHeight;
+    const trackHeight = tableScrollbarEl.clientHeight;
+    const thumbHeight = tableScrollbarThumbEl.offsetHeight;
+    const maxThumbOffset = trackHeight - thumbHeight;
+    if (maxScroll <= 0 || maxThumbOffset <= 0) return;
+
+    const deltaY = e.clientY - dragStartY;
+    const deltaScroll = (deltaY / maxThumbOffset) * maxScroll;
+    tableWrapEl.scrollTop = dragStartScrollTop + deltaScroll;
+  });
+
+  const stopThumbDrag = (e) => {
+    if (!isDraggingThumb) return;
+
+    isDraggingThumb = false;
+    tableScrollbarEl.classList.remove("is-dragging");
+    document.body.style.userSelect = "";
+
+    if (
+      tableScrollbarThumbEl.hasPointerCapture &&
+      tableScrollbarThumbEl.hasPointerCapture(e.pointerId)
+    ) {
+      tableScrollbarThumbEl.releasePointerCapture(e.pointerId);
+    }
+  };
+
+  tableScrollbarThumbEl.addEventListener("pointerup", stopThumbDrag);
+  tableScrollbarThumbEl.addEventListener("pointercancel", stopThumbDrag);
+
+  tableScrollbarEl.addEventListener("pointerdown", (e) => {
+    if (e.button !== 0 || e.target === tableScrollbarThumbEl) return;
+    e.preventDefault();
+
+    const maxScroll = tableWrapEl.scrollHeight - tableWrapEl.clientHeight;
+    const trackRect = tableScrollbarEl.getBoundingClientRect();
+    const thumbHeight = tableScrollbarThumbEl.offsetHeight;
+    const maxThumbOffset = trackRect.height - thumbHeight;
+    if (maxScroll <= 0 || maxThumbOffset <= 0) return;
+
+    const clickOffset = e.clientY - trackRect.top - thumbHeight / 2;
+    const clampedOffset = Math.min(maxThumbOffset, Math.max(0, clickOffset));
+    tableWrapEl.scrollTop = (clampedOffset / maxThumbOffset) * maxScroll;
+  });
 }
 
 // 도서명 검색

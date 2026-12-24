@@ -67,33 +67,38 @@
           <span class="result-count">검색 결과 <strong id="resultCount"><%= bookList.length %></strong>건</span>
         </div>
 
-        <div class="table-wrap">
-          <table class="book-table">
-            <thead>
-              <tr>
-                <th class="col-bookcase">책장번호</th>
-                <th class="col-column">칸번호</th>
-                <th class="col-title">제목</th>
-                <th class="col-volume">권수</th>
-              </tr>
-            </thead>
-            <tbody id="bookList">
-              <% for(var i = 0; i < bookList.length; i++){ %>
-              <tr>
-                <td class="bookcase-num text-center">
-                  <span class="badge-bookcase"><%= bookList[i].bookcaseNum %></span>
-                </td>
-                <td class="book-column text-center"><%= bookList[i].columnNum %></td>
-                <td class="book-title"><%= bookList[i].title %></td>
-                <td class="book-volume text-center"><%= bookList[i].volume %> <%= bookList[i].isComplete %></td>
-              </tr>
-              <% } %>
-            </tbody>
-          </table>
-          <div id="emptyState" class="empty-state hide">
-            <i class="fa-regular fa-face-frown empty-icon" aria-hidden="true"></i>
-            <p>일치하는 도서가 없습니다.</p>
-            <span>검색어나 필터 조건을 다시 확인해 주세요.</span>
+        <div class="table-scroll-container">
+          <div class="table-wrap">
+            <table class="book-table">
+              <thead>
+                <tr>
+                  <th class="col-bookcase">책장번호</th>
+                  <th class="col-column">칸번호</th>
+                  <th class="col-title">제목</th>
+                  <th class="col-volume">권수</th>
+                </tr>
+              </thead>
+              <tbody id="bookList">
+                <% for(var i = 0; i < bookList.length; i++){ %>
+                <tr>
+                  <td class="bookcase-num text-center">
+                    <span class="badge-bookcase"><%= bookList[i].bookcaseNum %></span>
+                  </td>
+                  <td class="book-column text-center"><%= bookList[i].columnNum %></td>
+                  <td class="book-title"><%= bookList[i].title %></td>
+                  <td class="book-volume text-center"><%= bookList[i].volume %> <%= bookList[i].isComplete %></td>
+                </tr>
+                <% } %>
+              </tbody>
+            </table>
+            <div id="emptyState" class="empty-state hide">
+              <i class="fa-regular fa-face-frown empty-icon" aria-hidden="true"></i>
+              <p>일치하는 도서가 없습니다.</p>
+              <span>검색어나 필터 조건을 다시 확인해 주세요.</span>
+            </div>
+          </div>
+          <div id="tableScrollbar" class="table-scrollbar hide" aria-hidden="true">
+            <div id="tableScrollbarThumb" class="table-scrollbar-thumb"></div>
           </div>
         </div>
       </section>
