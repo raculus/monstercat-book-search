@@ -16,10 +16,25 @@ async function checkUpdates() {
 setInterval(checkUpdates, 60000);
 
 let selectedBookcase = "전체";
+let selectedChosung = "전체";
 
 const CHO = [
   "ㄱ", "ㄲ", "ㄴ", "ㄷ", "ㄸ", "ㄹ", "ㅁ", "ㅂ", "ㅃ", "ㅅ",
   "ㅆ", "ㅇ", "ㅈ", "ㅉ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ",
+];
+
+const CHO_NORMALIZE_MAP = {
+  ㄲ: "ㄱ",
+  ㄸ: "ㄷ",
+  ㅃ: "ㅂ",
+  ㅆ: "ㅅ",
+  ㅉ: "ㅈ",
+};
+
+const CHOSUNG_TABS = [
+  "전체",
+  "ㄱ", "ㄴ", "ㄷ", "ㄹ", "ㅁ", "ㅂ", "ㅅ", "ㅇ", "ㅈ", "ㅊ", "ㅋ", "ㅌ", "ㅍ", "ㅎ",
+  "A-Z", "기타",
 ];
 
 function getChosung(str) {
@@ -37,6 +52,71 @@ function getChosung(str) {
   return result;
 }
 
+function getTitleInitialGroup(rawTitle) {
+  const trimmed = rawTitle.trim();
+  if (!trimmed) return "기타";
+
+  const firstChar = trimmed[0];
+  const code = firstChar.charCodeAt(0);
+
+  if (code >= 0xac00 && code <= 0xd7a3) {
+    const choIndex = Math.floor((code - 0xac00) / (21 * 28));
+    const cho = CHO[choIndex];
+    return CHO_NORMALIZE_MAP[cho] || cho;
+  }
+
+  if (/[ㄱ-ㅎ]/.test(firstChar)) {
+    return CHO_NORMALIZE_MAP[firstChar] || firstChar;
+  }
+
+  if (/[a-zA-Z]/.test(firstChar)) {
+    return "A-Z";
+  }
+
+  return "기타";
+}
+
+function renderChosungNav(counts) {
+  const navEl = document.querySelector("#chosungNav");
+  if (!navEl) return;
+
+  navEl.innerHTML = "";
+
+  CHOSUNG_TABS.forEach((tab) => {
+    const btn = document.createElement("button");
+    btn.type = "button";
+    btn.className = "chosung-btn";
+    if (tab === "전체" || tab === "A-Z" || tab === "기타") {
+      btn.classList.add("chosung-btn--wide");
+    }
+    btn.textContent = tab;
+
+    const count = tab === "전체" ? counts.total : counts.byGroup[tab] || 0;
+    const isActive = selectedChosung === tab;
+    if (isActive) {
+      btn.classList.add("active");
+      btn.setAttribute("aria-pressed", "true");
+    } else {
+      btn.setAttribute("aria-pressed", "false");
+    }
+
+    if (tab !== "전체" && count === 0) {
+      btn.disabled = true;
+    }
+
+    btn.title = `${tab} (${count}건)`;
+    btn.addEventListener("click", () => {
+      if (selectedChosung === tab) return;
+      selectedChosung = tab;
+      applyFilters();
+      const tableWrap = document.querySelector(".table-wrap");
+      if (tableWrap) tableWrap.scrollTop = 0;
+    });
+
+    navEl.appendChild(btn);
+  });
+}
+
 // 검색 필터링
 function applyFilters() {
   const bookList = document.querySelectorAll("#bookList > tr");
@@ -49,17 +129,36 @@ function applyFilters() {
     clearBtn.classList.toggle("hide", rawKeyword.length === 0);
   }
 
-  let filteredBooks = [];
+  const baseMatched = [];
+  const counts = { total: 0, byGroup: {} };
 
   bookList.forEach((book) => {
     const bookcaseNum = book.querySelector(".bookcase-num").textContent.trim();
     const bookcaseMatch = selectedBookcase === "전체" || selectedBookcase === bookcaseNum;
 
-    const title = book.querySelector("td:nth-child(3)").textContent.toLowerCase().replace(/\s+/g, "");
+    const rawTitle = book.querySelector("td:nth-child(3)").textContent;
+    const title = rawTitle.toLowerCase().replace(/\s+/g, "");
     const keywordMatch = title.includes(searchKeyword);
     const chosungMatch = getChosung(title).includes(searchKeyword);
 
     if (bookcaseMatch && (keywordMatch || chosungMatch)) {
+      const group = getTitleInitialGroup(rawTitle);
+      counts.total += 1;
+      counts.byGroup[group] = (counts.byGroup[group] || 0) + 1;
+      baseMatched.push({ book, group });
+    } else {
+      book.style.display = "none";
+    }
+  });
+
+  // 현재 선택된 초성에 결과가 없으면 전체로 표시
+  if (selectedChosung !== "전체" && !(counts.byGroup[selectedChosung] > 0)) {
+    selectedChosung = "전체";
+  }
+
+  const filteredBooks = [];
+  baseMatched.forEach(({ book, group }) => {
+    if (selectedChosung === "전체" || group === selectedChosung) {
       filteredBooks.push(book);
     } else {
       book.style.display = "none";
@@ -87,11 +186,16 @@ function applyFilters() {
     }
     book.style.display = "table-row";
   });
+
+  renderChosungNav(counts);
 }
 
 // 도서명 검색
 const searchInput = document.getElementById("searchInput");
 searchInput.addEventListener("input", () => {
+  if (searchInput.value.trim().length > 0) {
+    selectedChosung = "전체";
+  }
   applyFilters();
 });
 
