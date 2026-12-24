@@ -44,7 +44,6 @@ jobs:
           cp -r views release-pkg/views
           cp start.bat release-pkg/start.bat
           cp update.bat release-pkg/update.bat
-          cp start-hidden.vbs release-pkg/start-hidden.vbs
           cp register-startup.bat release-pkg/register-startup.bat
 
           cat > release-pkg/version.json <<EOF

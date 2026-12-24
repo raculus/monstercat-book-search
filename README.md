@@ -8,11 +8,11 @@
 - [`update.bat`](update.bat)을 더블클릭하면 아래 작업을 순서대로 자동 수행합니다.
   1. **Bun** 설치 여부 확인 (미설치 시 자동 설치)
   2. **GitHub Releases**(`latest`)에서 번들 패키지(`monstercat-book-search.zip`) 다운로드 및 압축 해제·적용
-  3. 기존 `3001` 포트 서버 종료 후 터미널 창 없이 백그라운드로 재시작 ([`start-hidden.vbs`](start-hidden.vbs))
+  3. 기존 `3001` 포트 서버 종료 후 터미널 창 없이 백그라운드로 재시작 (`PowerShell Start-Process -WindowStyle Hidden`)
 - **Git과 `node_modules`는 필요하지 않습니다.**
 
 ### 2) 노트북 부팅 시 터미널 없이 자동 실행
-- [`register-startup.bat`](register-startup.bat)을 **한 번만** 더블클릭하면 Windows 시작 프로그램 폴더에 [`start-hidden.vbs`](start-hidden.vbs) 바로가기가 등록됩니다.
+- [`register-startup.bat`](register-startup.bat)을 **한 번만** 더블클릭하면 Windows 시작 프로그램 폴더에 숨김 실행 바로가기가 등록됩니다.
 - 이후 노트북이 부팅될 때마다 터미널 창 없이 `http://localhost:3001` 서버가 자동 실행됩니다.
 - 손님 화면은 Chrome에서 `http://localhost:3001` 접속 후 **앱으로 설치**하여 사용합니다.
 

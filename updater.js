@@ -90,9 +90,24 @@ async function downloadFile(url, destPath) {
 }
 
 function extractZip(zipPath, destDir) {
+  try {
+    execFileSync("tar", ["-xf", zipPath, "-C", destDir], {
+      cwd: APP_DIR,
+      encoding: "utf8",
+      timeout: EXTRACT_TIMEOUT_MS,
+      stdio: ["ignore", "pipe", "pipe"],
+      windowsHide: true,
+    });
+    return;
+  } catch {
+    // Fallback for environments without tar.exe (without relying on Microsoft.PowerShell.Archive)
+  }
+
   const escapedZip = zipPath.replace(/'/g, "''");
   const escapedDest = destDir.replace(/'/g, "''");
-  const command = `Expand-Archive -LiteralPath '${escapedZip}' -DestinationPath '${escapedDest}' -Force`;
+  const command =
+    `Add-Type -AssemblyName System.IO.Compression.FileSystem; ` +
+    `[System.IO.Compression.ZipFile]::ExtractToDirectory('${escapedZip}', '${escapedDest}')`;
 
   execFileSync(
     "powershell",

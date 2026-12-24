@@ -10,6 +10,9 @@ set "ASSET_NAME=monstercat-book-search.zip"
 set "DOWNLOAD_URL=https://github.com/%REPO%/releases/latest/download/%ASSET_NAME%"
 set "TEMP_ZIP=%~dp0.update-temp.zip"
 set "STAGING_DIR=%~dp0.update-staging"
+set "BUN_BIN=%USERPROFILE%\.bun\bin"
+set "BUN_ZIP=%BUN_BIN%\bun-windows-x64.zip"
+set "BUN_URL=https://github.com/oven-sh/bun/releases/latest/download/bun-windows-x64.zip"
 
 echo ==================================================
 echo   몬스터캣 도서검색 - 설치 및 릴리즈 업데이트
@@ -21,12 +24,45 @@ where bun >nul 2>&1
 if errorlevel 1 (
   echo Bun이 설치되어 있지 않습니다. 자동으로 설치합니다...
   powershell -NoProfile -ExecutionPolicy Bypass -Command "irm bun.sh/install.ps1 | iex"
-  if errorlevel 1 (
-    echo [오류] Bun 설치에 실패했습니다. 네트워크 연결을 확인해 주세요.
-    pause
-    exit /b 1
-  )
-  set "PATH=%USERPROFILE%\.bun\bin;%PATH%"
+  set "PATH=%BUN_BIN%;%PATH%"
+)
+
+where bun >nul 2>&1
+if errorlevel 1 (
+  echo 기본 설치 스크립트 압축 해제에 실패하여 대체 방식으로 설치합니다...
+  powershell -NoProfile -ExecutionPolicy Bypass -Command ^
+    "$ErrorActionPreference = 'Stop';" ^
+    "$ProgressPreference = 'SilentlyContinue';" ^
+    "$bin = '%BUN_BIN%';" ^
+    "$zip = '%BUN_ZIP%';" ^
+    "$tmp = Join-Path $bin '_extract_tmp';" ^
+    "if (!(Test-Path $bin)) { New-Item -ItemType Directory -Path $bin -Force | Out-Null };" ^
+    "if (!(Test-Path $zip)) { Invoke-WebRequest -Uri '%BUN_URL%' -OutFile $zip -UseBasicParsing -TimeoutSec 120 };" ^
+    "if (Test-Path $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force };" ^
+    "New-Item -ItemType Directory -Path $tmp -Force | Out-Null;" ^
+    "try {" ^
+    "  if (Get-Command tar.exe -ErrorAction SilentlyContinue) {" ^
+    "    tar.exe -xf $zip -C $tmp;" ^
+    "    if ($LASTEXITCODE -ne 0) { throw 'tar.exe failed' }" ^
+    "  } else {" ^
+    "    Add-Type -AssemblyName System.IO.Compression.FileSystem;" ^
+    "    [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $tmp)" ^
+    "  };" ^
+    "  $bunExe = Get-ChildItem -LiteralPath $tmp -Recurse -Filter 'bun.exe' | Select-Object -First 1;" ^
+    "  if (-not $bunExe) { throw 'bun.exe not found in archive' };" ^
+    "  Copy-Item -LiteralPath $bunExe.FullName -Destination (Join-Path $bin 'bun.exe') -Force;" ^
+    "} finally {" ^
+    "  if (Test-Path $tmp) { Remove-Item -LiteralPath $tmp -Recurse -Force };" ^
+    "  if (Test-Path $zip) { Remove-Item -LiteralPath $zip -Force };" ^
+    "}"
+  set "PATH=%BUN_BIN%;%PATH%"
+)
+
+where bun >nul 2>&1
+if errorlevel 1 (
+  echo [오류] Bun 설치에 실패했습니다. 네트워크 연결을 확인해 주세요.
+  pause
+  exit /b 1
 )
 for /f "delims=" %%v in ('bun --version') do echo Bun 버전: %%v
 echo.
@@ -42,7 +78,14 @@ powershell -NoProfile -ExecutionPolicy Bypass -Command ^
   "if (Test-Path $staging) { Remove-Item -LiteralPath $staging -Recurse -Force };" ^
   "try {" ^
   "  Invoke-WebRequest -Uri '%DOWNLOAD_URL%' -OutFile $zip -UseBasicParsing -TimeoutSec 60;" ^
-  "  Expand-Archive -LiteralPath $zip -DestinationPath $staging -Force;" ^
+  "  New-Item -ItemType Directory -Path $staging -Force | Out-Null;" ^
+  "  if (Get-Command tar.exe -ErrorAction SilentlyContinue) {" ^
+  "    tar.exe -xf $zip -C $staging;" ^
+  "    if ($LASTEXITCODE -ne 0) { throw 'tar.exe failed' }" ^
+  "  } else {" ^
+  "    Add-Type -AssemblyName System.IO.Compression.FileSystem;" ^
+  "    [System.IO.Compression.ZipFile]::ExtractToDirectory($zip, $staging)" ^
+  "  };" ^
   "  Get-ChildItem -LiteralPath $staging -Force | ForEach-Object {" ^
   "    if ($_.Name -ne 'update.bat') {" ^
   "      Copy-Item -LiteralPath $_.FullName -Destination $target -Recurse -Force" ^
@@ -75,10 +118,10 @@ for /f "tokens=5" %%a in ('netstat -ano ^| findstr /R /C:":3001 .*LISTENING"') d
 
 echo.
 echo [완료] 업데이트가 끝났습니다. 서버를 백그라운드로 시작합니다.
-wscript //nologo "%~dp0start-hidden.vbs"
+powershell -NoProfile -ExecutionPolicy Bypass -Command "Start-Process -FilePath 'cmd.exe' -ArgumentList '/c','start.bat' -WorkingDirectory ('%~dp0'.TrimEnd('\')) -WindowStyle Hidden"
 
 if exist "%~dp0update.bat.new" (
-  start "" /b cmd /c "timeout /t 1 /nobreak >nul & move /y \"%~dp0update.bat.new\" \"%~dp0update.bat\" >nul"
+  start "" /b powershell -NoProfile -ExecutionPolicy Bypass -WindowStyle Hidden -Command "Start-Sleep -Seconds 1; Move-Item -LiteralPath '%~dp0update.bat.new' -Destination '%~dp0update.bat' -Force"
 )
 
 timeout /t 2 /nobreak >nul
