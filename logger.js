@@ -2,7 +2,8 @@ const fs = require("fs");
 const path = require("path");
 const util = require("util");
 
-const LOG_DIR = path.join(__dirname, "logs");
+const APP_DIR = typeof Bun !== "undefined" && Bun.main ? path.dirname(Bun.main) : process.cwd();
+const LOG_DIR = path.join(APP_DIR, "logs");
 const MAX_LOG_FILES = 10;
 
 let currentDateKey = "";

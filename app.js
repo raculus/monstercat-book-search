@@ -2,6 +2,7 @@ const { initLogger } = require("./logger");
 initLogger();
 
 const bodyParser = require("body-parser");
+const ejs = require("ejs");
 const express = require("express");
 const SheetParser = require("./sheet-parser");
 const { scheduleDailyUpdate } = require("./updater");
@@ -21,6 +22,7 @@ app.use((req, res, next) => {
 
 app.use(express.static("views"));
 app.use(bodyParser.urlencoded({ extended: true }));
+app.engine("ejs", ejs.renderFile);
 app.set("view engine", "ejs");
 app.locals.assetVersion = process.env.ASSET_VERSION || Date.now().toString();
 

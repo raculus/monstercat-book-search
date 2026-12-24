@@ -4,6 +4,7 @@
   "main": "app.js",
   "scripts": {
     "start": "bun run app.js",
+    "build": "bun build app.js --target=bun --outdir dist && bun build updater.js --target=bun --outdir dist",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "author": "Han Jae Hyuk",
